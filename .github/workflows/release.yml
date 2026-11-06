@@ -122,17 +122,52 @@ jobs:
           Copy-Item publish/ai-usagebar-win.exe `
             "ai-usagebar-win-${{ steps.version.outputs.tag }}-x64.exe"
 
+      # The notes are this version's section of CHANGELOG.md (Added, Changed,
+      # Fixed...), never the commit list GitHub generates. Same program as
+      # release-notes.awk of the changelog skill: wrapped lines are joined, since
+      # GitHub turns every newline of a release into a line break. Which CLI went
+      # inside this build comes after it: unpinned upstream means that line is the
+      # only record of what a release shipped, and scripts/sync-upstream.ps1 reads
+      # it back.
+      - name: Release notes from the CHANGELOG
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          CLI_VERSION: ${{ steps.cli.outputs.cli_version }}
+        run: |
+          awk -v version="$VERSION" '
+            function emit(s) {
+              if (s ~ /^[ \t]*$/) { if (started) blanks++; return }
+              while (blanks > 0) { print ""; blanks-- }
+              print s
+              started = 1
+            }
+            function flush() { if (buf != "") emit(buf); buf = "" }
+            BEGIN { head = "## [" version "]" }
+            index($0, head) == 1 { on = 1; next }
+            !on { next }
+            /^## / || /^\[[^]]*\]: / { exit }
+            /^[ \t]*```/ { flush(); fence = !fence; emit($0); next }
+            fence { emit($0); next }
+            /^[ \t]*$/ { flush(); emit(""); next }
+            /^#/ || /^[ \t]*[|>]/ || /^[ \t]*([-*+]|[0-9]+\.)[ \t]/ { flush(); buf = $0; next }
+            {
+              line = $0
+              if (buf != "" && buf !~ /^#/ && buf !~ /^[ \t]*[|>]/) { sub(/^[ \t]+/, "", line); buf = buf " " line }
+              else { flush(); buf = $0 }
+            }
+            END {
+              flush()
+              if (!started) { print "CHANGELOG.md has no notes for " version > "/dev/stderr"; exit 1 }
+            }
+          ' CHANGELOG.md > notes.md
+          printf '\nBundled CLI: `%s`\nNo `cargo install` required, the executable is self-contained.\n' "$CLI_VERSION" >> notes.md
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
-          generate_release_notes: true
-          # Which CLI went inside this build. Unpinned upstream means this line is
-          # the only record of what a given release actually shipped.
-          append_body: true
-          body: |
-            Bundled CLI: `${{ steps.cli.outputs.cli_version }}`
-            No `cargo install` required, the executable is self-contained.
+          body_path: notes.md
           files: |
             ai-usagebar-win-${{ steps.version.outputs.tag }}-x64.exe
             config.example.toml

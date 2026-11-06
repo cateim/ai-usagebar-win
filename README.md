@@ -176,7 +176,8 @@ The `release` workflow then, on the runner:
 2. checks that CLI against this app's JSON contract and **fails the release** if
    it no longer matches,
 3. embeds it and publishes a single self-contained `.exe`,
-4. records the bundled CLI version in the release notes.
+4. publishes the version's section of `CHANGELOG.md` as the release notes,
+   followed by the bundled CLI version.
 
 That is why picking up upstream fixes needs no manual step: each release pulls
 whatever is current. To catch a breaking change before publishing rather than

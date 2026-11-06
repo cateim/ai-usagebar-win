@@ -336,6 +336,11 @@ pwsh -File scripts/release.ps1 -Message "feat(ui): what changed"
 pwsh -File scripts/release.ps1 -Message "..." -DryRun   # print, change nothing
 ```
 
+The release notes are that version's section of `CHANGELOG.md`, then the bundled
+CLI line, both written by the `release` workflow: never the notes GitHub generates
+(`generate_release_notes`), which up to 2026.10.1 were only a comparison link
+under the CLI line.
+
 It refuses to run outside master, refuses to publish a version `CHANGELOG.md`
 does not document, reuses a hand-made bump instead of skipping ahead, and asks
 for the tag to be typed back before pushing. If you stop at that prompt, the

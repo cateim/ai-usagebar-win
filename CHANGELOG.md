@@ -19,6 +19,13 @@ Releasing renames this heading to `## [X.Y.Z] - YYYY-MM-DD`, opens a fresh empty
 Unreleased above it, and updates the link references at the bottom of the file.
 -->
 
+### 🔧 Changed
+
+- **The notes of each release are this changelog.** A GitHub release now carries its version's
+  section of `CHANGELOG.md`, followed by the bundled CLI line, where it used to show only that line
+  and the comparison link GitHub generates. `scripts/sync-upstream.ps1` still finds the bundled CLI
+  there.
+
 ## [2026.10.1] - 2026-10-15
 
 A robustness release, driven by two reports: the tray "freezing", and the plan
