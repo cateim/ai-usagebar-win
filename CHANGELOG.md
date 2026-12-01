@@ -19,6 +19,12 @@ Releasing renames this heading to `## [X.Y.Z] - YYYY-MM-DD`, opens a fresh empty
 Unreleased above it, and updates the link references at the bottom of the file.
 -->
 
+### ✨ Added
+
+- **A system map in `ARCHITECTURE.md`.** It describes the components, how they connect, the data
+  flows, the invariants and the code map. `CLAUDE.md` now links to it instead of carrying the
+  architecture diagram and the directory tree.
+
 ### 🔧 Changed
 
 - **The notes of each release are this changelog.** A GitHub release now carries its version's

@@ -29,68 +29,7 @@ above.
 
 ## Architecture
 
-```
-Poller  ──runs──>  ai-usagebar usage --json  ──stdout──>  UsageJsonRoot
-   │                                                           │
-   └── raises Updated(Config, UsageJsonRoot) on the UI thread ─┘
-                              │
-                          Renderer
-                              ├─> Rendered(Severity, Tooltip)  ─> TrayService
-                              ├─> PopupModel                   ─> PopupWindow
-                              └─> SettingsModel                ─> SettingsWindow
-```
-
-`Poller` never throws at the caller: every failure path (binary missing,
-timeout, unparseable output, an exit code with nothing readable behind it) is
-turned into a synthetic entry with id `UsageJsonEntry.SystemId` and status
-`error`, so problems surface in the UI instead of disappearing. A non-zero exit
-is not by itself such a failure: see the gotcha below. When a poll fails and the
-last good report is under 15 minutes old, that report is published instead,
-with `RefreshError` set, and the popup shows it under an amber notice.
-
-Every launch of the CLI, from the poller, the settings window and the version
-label alike, goes through `CliProcess.RunAsync`, which always runs on the thread
-pool, drains both pipes together and kills the whole tree on timeout.
-
-## Directory structure
-
-```
-AiUsageBar/
-  App.xaml.cs              tray-first wiring, single instance, first-run shortcut
-  Converters.cs            XAML value converters (severity to brush, etc.)
-  Models/
-    Interop.cs             JSON contract for `ai-usagebar usage --json`
-    ViewModels.cs          popup and settings view-models bound by XAML
-  Services/
-    AppLog.cs              local log for crashes and failed polls, size-capped
-    CliBinary.cs           resolves the bundled CLI, extracting it on first use
-    CliProcess.cs          the one process runner every CLI launch goes through
-    CliSettings.cs         `settings show` / `settings apply` (primary, API keys)
-    Config.cs              TOML load/save for poll_seconds, this app's own file
-    Poller.cs              background polling loop, keeps the last good report
-    Renderer.cs            JSON to tooltip / popup / settings models
-    VersionInfo.cs         this app's version and the CLI's, for the settings footer
-    TrayIconFactory.cs     severity-tinted tray icon drawn in code
-    TrayService.cs         H.NotifyIcon wrapper
-    StartupService.cs      "Start with Windows" via the HKCU Run key
-    ShortcutService.cs     Start Menu shortcut so Windows Search finds the app
-    NativeMethods.cs       Win32 interop (cursor position, DPI)
-  Views/
-    PopupWindow.xaml       frameless popup anchored above the taskbar
-    SettingsWindow.xaml    settings form
-.github/workflows/
-  ci.yml                   restore + build on push to master and on PRs
-  release.yml              publish single-file .exe to a GitHub Release
-scripts/
-  README.md                how to run the tooling below, flags and prerequisites
-  sync-upstream.ps1        detect a newer ai-usagebar and release the catch-up
-  release.ps1              bump, commit, tag and push a release in one step
-  check-cli-contract.ps1   verifies the installed CLI still matches Interop.cs
-  generate-icon.py         draws Assets/app.ico (sparkle in a severity-banded ring)
-  capture-screenshots.ps1  captures the windows, redraws the tray tooltip
-  demo-usage.json          five-provider sample for AIUSAGEBAR_WIN_FIXTURE
-  dotnet-install.ps1       stock Microsoft SDK installer, kept for convenience
-```
+System map (components, data flows, boundaries): see [ARCHITECTURE.md](./ARCHITECTURE.md).
 
 ## Build and run
 
